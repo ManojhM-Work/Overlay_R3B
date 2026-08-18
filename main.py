@@ -264,7 +264,31 @@ def parse_response_mode(response_mode: str, fallback_outcome: str = "000") -> Tu
             outcome = err_info[0]
             error_msg = err_info[1]
 
+    if not error_msg and status_code not in (200, 201, 202):
+        err_info = ERROR_OUTCOMES.get(status_code, ("999", "Unknown Simulated Error"))
+        error_msg = err_info[1]
+
     return status_code, outcome, error_msg
+
+def check_last_6_digits(val: Optional[str]) -> Optional[str]:
+    """
+    Checks if val is present and its last 6 characters are numeric.
+    If so, extracts 1st 3 digits as HTTP status code and 2nd 3 digits as outcome tag.
+    Checks if BOTH HTTP code and outcome code pair (f"{http_code} - {outcome}") exist in response_codes_catalog.
+    If matched, returns the catalog response mode string.
+    If not matched in catalog, returns None (falls back to default UI response code).
+    """
+    if val and isinstance(val, str):
+        cleaned = val.strip()
+        if len(cleaned) >= 6 and cleaned[-6:].isdigit():
+            code_str = cleaned[-6:]
+            http_code_str = code_str[:3]
+            outcome_str = code_str[3:]
+            target_key = f"{http_code_str} - {outcome_str}"
+            if target_key in response_codes_catalog.CODE_LOOKUP_MAP:
+                return response_codes_catalog.CODE_LOOKUP_MAP[target_key]
+    return None
+
 
 import config
 import response_codes_catalog
@@ -636,7 +660,25 @@ async def verify_reserve_buyer_iban(
     logging_enabled = config.Config.get("server", "logging_enabled", default=True)
 
     # Determine POST Response Mode
-    if random_response:
+    override_mode = (
+        check_last_6_digits(getattr(payload, 'reason', None)) or
+        check_last_6_digits(payload.payment.reason if getattr(payload, 'payment', None) else None) or
+        check_last_6_digits(payload.merchant.merchantName if getattr(payload, 'merchant', None) else None) or
+        check_last_6_digits(payload.buyer.name if getattr(payload, 'buyer', None) else None) or
+        check_last_6_digits(
+            payload.creditorAccount.creditorName if getattr(payload, 'creditorAccount', None) else (
+                payload.creditor.creditorAccount.creditorName if getattr(payload, 'creditor', None) and getattr(payload.creditor, 'creditorAccount', None) else None
+            )
+        ) or
+        check_last_6_digits(
+            payload.debtorAccount.debtorName if getattr(payload, 'debtorAccount', None) else (
+                payload.debtor.debtorAccount.debtorName if getattr(payload, 'debtor', None) and getattr(payload.debtor, 'debtorAccount', None) else None
+            )
+        )
+    )
+    if override_mode:
+        response_mode = override_mode
+    elif random_response:
         response_mode = select_random_response("POST")
     else:
         response_mode = config.Config.get("server", "post_response_mode", default="201 - 000")
@@ -878,7 +920,25 @@ async def verify_reserve_merchant_iban(
     timeout_mode = config.Config.get("server", "timeout_mode", default="Sleep")
 
     # Determine POST Response Mode
-    if random_response:
+    override_mode = (
+        check_last_6_digits(getattr(payload, 'reason', None)) or
+        check_last_6_digits(payload.payment.reason if getattr(payload, 'payment', None) else None) or
+        check_last_6_digits(payload.merchant.merchantName if getattr(payload, 'merchant', None) else None) or
+        check_last_6_digits(payload.buyer.name if getattr(payload, 'buyer', None) else None) or
+        check_last_6_digits(
+            payload.creditorAccount.creditorName if getattr(payload, 'creditorAccount', None) else (
+                payload.creditor.creditorAccount.creditorName if getattr(payload, 'creditor', None) and getattr(payload.creditor, 'creditorAccount', None) else None
+            )
+        ) or
+        check_last_6_digits(
+            payload.debtorAccount.debtorName if getattr(payload, 'debtorAccount', None) else (
+                payload.debtor.debtorAccount.debtorName if getattr(payload, 'debtor', None) and getattr(payload.debtor, 'debtorAccount', None) else None
+            )
+        )
+    )
+    if override_mode:
+        response_mode = override_mode
+    elif random_response:
         response_mode = select_random_response("POST")
     else:
         response_mode = config.Config.get("server", "post_response_mode", default="201 - 000")
@@ -906,19 +966,7 @@ async def verify_reserve_merchant_iban(
         return await handle_timeout_and_no_response(request, delay, timeout_mode, response_mode)
 
     # Handle Standard Status Codes
-    parts = response_mode.split(" - ")
-    status_code = int(parts[0])
-    if len(parts) > 1:
-        outcome = parts[1]
-        error_msg = parts[2] if len(parts) > 2 else ""
-    else:
-        if status_code in (201, 202):
-            outcome = "000"
-            error_msg = ""
-        else:
-            err_info = ERROR_OUTCOMES.get(status_code, ("999", "Unknown Simulated Error"))
-            outcome = err_info[0]
-            error_msg = err_info[1]
+    status_code, outcome, error_msg = parse_response_mode(response_mode, fallback_outcome="000")
 
     # Generate a random authorization ID if successful
     auth_id = f"authId{random.randint(1000000000, 9999999999)}" if (status_code in (201, 202) and outcome == "000") else None
@@ -1135,7 +1183,25 @@ async def sct_initiation(
     timeout_mode = config.Config.get("server", "timeout_mode", default="Sleep")
 
     # Determine POST Response Mode
-    if random_response:
+    override_mode = (
+        check_last_6_digits(getattr(payload, 'reason', None)) or
+        check_last_6_digits(payload.payment.reason if getattr(payload, 'payment', None) else None) or
+        check_last_6_digits(payload.merchant.merchantName if getattr(payload, 'merchant', None) else None) or
+        check_last_6_digits(payload.buyer.name if getattr(payload, 'buyer', None) else None) or
+        check_last_6_digits(
+            payload.creditorAccount.creditorName if getattr(payload, 'creditorAccount', None) else (
+                payload.creditor.creditorAccount.creditorName if getattr(payload, 'creditor', None) and getattr(payload.creditor, 'creditorAccount', None) else None
+            )
+        ) or
+        check_last_6_digits(
+            payload.debtorAccount.debtorName if getattr(payload, 'debtorAccount', None) else (
+                payload.debtor.debtorAccount.debtorName if getattr(payload, 'debtor', None) and getattr(payload.debtor, 'debtorAccount', None) else None
+            )
+        )
+    )
+    if override_mode:
+        response_mode = override_mode
+    elif random_response:
         response_mode = select_random_response("POST")
     else:
         response_mode = config.Config.get("server", "post_response_mode", default="201 - 000")
@@ -1163,19 +1229,7 @@ async def sct_initiation(
         return await handle_timeout_and_no_response(request, delay, timeout_mode, response_mode)
 
     # Handle Standard Status Codes
-    parts = response_mode.split(" - ")
-    status_code = int(parts[0])
-    if len(parts) > 1:
-        outcome = parts[1]
-        error_msg = parts[2] if len(parts) > 2 else ""
-    else:
-        if status_code in (201, 202):
-            outcome = "000"
-            error_msg = ""
-        else:
-            err_info = ERROR_OUTCOMES.get(status_code, ("999", "Unknown Simulated Error"))
-            outcome = err_info[0]
-            error_msg = err_info[1]
+    status_code, outcome, error_msg = parse_response_mode(response_mode, fallback_outcome="000")
 
     # Generate TRN if successful 201/202
     trn = f"trn{random.randint(100000000000, 999999999999)}" if (status_code in (201, 202) and outcome == "000") else None
@@ -1388,7 +1442,26 @@ async def verify_debtor_account(
     random_response = config.Config.get("server", "random_response_enabled", default=False)
     timeout_mode = config.Config.get("server", "timeout_mode", default="Sleep")
 
-    if random_response:
+    # Determine POST Response Mode
+    override_mode = (
+        check_last_6_digits(getattr(payload, 'reason', None)) or
+        check_last_6_digits(payload.payment.reason if getattr(payload, 'payment', None) else None) or
+        check_last_6_digits(payload.merchant.merchantName if getattr(payload, 'merchant', None) else None) or
+        check_last_6_digits(payload.buyer.name if getattr(payload, 'buyer', None) else None) or
+        check_last_6_digits(
+            payload.creditorAccount.creditorName if getattr(payload, 'creditorAccount', None) else (
+                payload.creditor.creditorAccount.creditorName if getattr(payload, 'creditor', None) and getattr(payload.creditor, 'creditorAccount', None) else None
+            )
+        ) or
+        check_last_6_digits(
+            payload.debtorAccount.debtorName if getattr(payload, 'debtorAccount', None) else (
+                payload.debtor.debtorAccount.debtorName if getattr(payload, 'debtor', None) and getattr(payload.debtor, 'debtorAccount', None) else None
+            )
+        )
+    )
+    if override_mode:
+        response_mode = override_mode
+    elif random_response:
         response_mode = select_random_response("POST")
     else:
         response_mode = config.Config.get("server", "post_response_mode", default="201 - 000")
@@ -1637,7 +1710,26 @@ async def sct_initiation_v2(
     random_response = config.Config.get("server", "random_response_enabled", default=False)
     timeout_mode = config.Config.get("server", "timeout_mode", default="Sleep")
 
-    if random_response:
+    # Determine POST Response Mode
+    override_mode = (
+        check_last_6_digits(getattr(payload, 'reason', None)) or
+        check_last_6_digits(payload.payment.reason if getattr(payload, 'payment', None) else None) or
+        check_last_6_digits(payload.merchant.merchantName if getattr(payload, 'merchant', None) else None) or
+        check_last_6_digits(payload.buyer.name if getattr(payload, 'buyer', None) else None) or
+        check_last_6_digits(
+            payload.creditorAccount.creditorName if getattr(payload, 'creditorAccount', None) else (
+                payload.creditor.creditorAccount.creditorName if getattr(payload, 'creditor', None) and getattr(payload.creditor, 'creditorAccount', None) else None
+            )
+        ) or
+        check_last_6_digits(
+            payload.debtorAccount.debtorName if getattr(payload, 'debtorAccount', None) else (
+                payload.debtor.debtorAccount.debtorName if getattr(payload, 'debtor', None) and getattr(payload.debtor, 'debtorAccount', None) else None
+            )
+        )
+    )
+    if override_mode:
+        response_mode = override_mode
+    elif random_response:
         response_mode = select_random_response("POST")
     else:
         response_mode = config.Config.get("server", "post_response_mode", default="201 - 000")

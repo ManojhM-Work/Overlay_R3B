@@ -701,10 +701,10 @@ class SimulatorControlUI:
         self.perf_lbl = tk.Label(opts_frame, text="Hi-Perf", font=("Segoe UI", 8, "bold"), fg=self.text_color, bg=self.panel_color)
         self.perf_lbl.pack(side="left", padx=(5, 10))
 
-        self.ssl_chk = ToggleSwitch(opts_frame, variable=self.ssl_enabled_var, command=self.save_settings)
-        self.ssl_chk.pack(side="left")
-        self.ssl_lbl = tk.Label(opts_frame, text="HTTPS/mTLS", font=("Segoe UI", 8, "bold"), fg=self.text_color, bg=self.panel_color)
-        self.ssl_lbl.pack(side="left", padx=(5, 0))
+        # self.ssl_chk = ToggleSwitch(opts_frame, variable=self.ssl_enabled_var, command=self.save_settings)
+        # self.ssl_chk.pack(side="left")
+        # self.ssl_lbl = tk.Label(opts_frame, text="HTTPS/mTLS", font=("Segoe UI", 8, "bold"), fg=self.text_color, bg=self.panel_color)
+        # self.ssl_lbl.pack(side="left", padx=(5, 0))
 
         # SSL Certificates Panel (Row 9)
         tk.Label(card, text="Server Cert / Key", font=("Segoe UI", 9), fg=self.text_color, bg=self.panel_color).grid(row=9, column=0, sticky="w", pady=4)
