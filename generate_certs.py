@@ -34,6 +34,12 @@ def generate_self_signed_certs(output_dir="certs"):
         local_ip = get_local_ip()
         san_entries = [
             x509.DNSName("localhost"),
+            x509.IPAddress(ipaddress.ip_address("10.110.10.1")),
+            x509.IPAddress(ipaddress.ip_address("10.110.10.2")),
+            x509.IPAddress(ipaddress.ip_address("10.110.10.3")),
+            x509.IPAddress(ipaddress.ip_address("10.110.10.5")),
+            x509.IPAddress(ipaddress.ip_address("10.110.10.4")),
+            x509.IPAddress(ipaddress.ip_address("10.110.10.6")),
             x509.IPAddress(ipaddress.ip_address("127.0.0.1"))
         ]
         if local_ip and local_ip != "127.0.0.1":
